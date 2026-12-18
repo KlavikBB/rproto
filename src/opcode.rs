@@ -16,4 +16,16 @@ impl Opcode {
     pub fn from_byte(byte: u8) -> Opcode {
         Opcode(byte)
     }
+    pub fn is_request(&self) -> bool {
+        0x80 & self.as_byte() == 0x00
+    }
+    pub fn is_response(&self) -> bool {
+        !self.is_request()
+    }
+    pub fn operation_id(&self) -> u8 {
+        0x7F & self.as_byte()
+    }
+    pub fn to_response(&self) -> Opcode {
+        Opcode(0x80 | self.as_byte())
+    }
 }
