@@ -8,3 +8,9 @@ pub enum DeserializeError {
     IncompleteHeader,
     PayloadLengthMismatch,
 }
+
+#[derive(Debug, PartialEq)]
+pub enum HandlerError {
+    ExpectedRequest,
+    FrameCreationFailed(FrameError),
+}
