@@ -1,4 +1,4 @@
-use std::io::{ErrorKind, Read};
+use std::io::{ErrorKind, Read, Write};
 
 use crate::{Frame, Opcode, StreamError};
 
@@ -34,4 +34,10 @@ pub fn read_frame(input: &mut impl Read) -> Result<Option<Frame>, StreamError> {
     let opcode = Opcode::from_byte(first_byte[0]);
     let frame = Frame::new(opcode, payload).map_err(StreamError::FrameError)?;
     Ok(Some(frame))
+}
+
+pub fn write_frame(frame: &Frame, buf: &mut impl Write) -> Result<(), StreamError> {
+    let serialized = frame.serialize();
+    buf.write_all(&serialized).map_err(StreamError::IoError)?;
+    Ok(())
 }

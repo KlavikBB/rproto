@@ -12,4 +12,4 @@ pub use crate::handler::handle_request;
 pub use crate::opcode::Opcode;
 pub use crate::payload::build_response_payload;
 pub use crate::status::StatusCode;
-pub use crate::stream::read_frame;
+pub use crate::stream::{read_frame, write_frame};
