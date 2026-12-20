@@ -1,3 +1,5 @@
+use std::io::Error;
+
 #[derive(Debug, PartialEq)]
 pub enum FrameError {
     PayloadTooLarge,
@@ -13,4 +15,10 @@ pub enum DeserializeError {
 pub enum HandlerError {
     ExpectedRequest,
     FrameCreationFailed(FrameError),
+}
+
+#[derive(Debug)]
+pub enum StreamError {
+    FrameError(FrameError),
+    IoError(Error),
 }
