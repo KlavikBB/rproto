@@ -1,7 +1,7 @@
 use rproto::Frame;
 use rproto::HandlerError;
 use rproto::Opcode;
-use rproto::handle_request;
+use rproto::{handle_request, handle_response};
 
 #[test]
 fn test_handle_message_request() {
@@ -55,5 +55,77 @@ fn test_handle_unexpected_response() {
     assert_eq!(
         handle_request(&message).unwrap_err(),
         HandlerError::ExpectedRequest
+    );
+}
+
+#[test]
+fn handle_response_ok() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0x00]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap().as_byte(),
+        0x00
+    );
+}
+
+#[test]
+fn handle_response_error_status() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0x01]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap().as_byte(),
+        0x01
+    );
+}
+
+#[test]
+fn handle_response_unknown_status() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0xFF]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap().as_byte(),
+        0xFF
+    );
+}
+
+#[test]
+fn handle_response_expected_response() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap_err(),
+        HandlerError::ExpectedResponse
+    );
+}
+
+#[test]
+fn handle_response_opcode_mismatch() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::from_byte(0xFF), vec![0xFF]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap_err(),
+        HandlerError::OpcodeMismatch
+    );
+}
+
+#[test]
+fn handle_response_empty_payload() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![]).unwrap();
+
+    assert_eq!(
+        handle_response(&request, &response).unwrap_err(),
+        HandlerError::EmptyResponsePayload
     );
 }

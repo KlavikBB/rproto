@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter, LowerHex, Result};
 
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct StatusCode(u8);
 
 impl StatusCode {
