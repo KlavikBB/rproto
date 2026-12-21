@@ -19,3 +19,19 @@ pub fn handle_request(frame: &Frame) -> Result<Frame, HandlerError> {
 
     Frame::new(frame.opcode().to_response(), payload).map_err(HandlerError::FrameCreationFailed)
 }
+
+pub fn handle_response(req_frame: &Frame, frame: &Frame) -> Result<StatusCode, HandlerError> {
+    if !frame.opcode().is_response() {
+        return Err(HandlerError::ExpectedResponse);
+    }
+
+    if frame.opcode() != req_frame.opcode().to_response() {
+        return Err(HandlerError::OpcodeMismatch);
+    }
+
+    if frame.payload().is_empty() {
+        return Err(HandlerError::EmptyResponsePayload);
+    }
+
+    Ok(StatusCode::from_byte(frame.payload()[0]))
+}

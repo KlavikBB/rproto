@@ -1,3 +1,5 @@
+use std::fmt::{Display, Formatter, LowerHex, Result};
+
 #[derive(PartialEq)]
 pub struct StatusCode(u8);
 
@@ -16,5 +18,17 @@ impl StatusCode {
     }
     pub fn from_byte(byte: u8) -> StatusCode {
         StatusCode(byte)
+    }
+}
+
+impl Display for StatusCode {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "{}", self.as_byte())
+    }
+}
+
+impl LowerHex for StatusCode {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "{:02x}", self.as_byte())
     }
 }
