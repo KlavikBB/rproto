@@ -20,7 +20,10 @@ pub fn handle_request(frame: &Frame) -> Result<Frame, HandlerError> {
     Frame::new(frame.opcode().to_response(), payload).map_err(HandlerError::FrameCreationFailed)
 }
 
-pub fn handle_response(req_frame: &Frame, frame: &Frame) -> Result<StatusCode, HandlerError> {
+pub fn handle_response<'a>(
+    req_frame: &Frame,
+    frame: &'a Frame,
+) -> Result<(StatusCode, &'a str), HandlerError> {
     if !frame.opcode().is_response() {
         return Err(HandlerError::ExpectedResponse);
     }
@@ -33,5 +36,10 @@ pub fn handle_response(req_frame: &Frame, frame: &Frame) -> Result<StatusCode, H
         return Err(HandlerError::EmptyResponsePayload);
     }
 
-    Ok(StatusCode::from_byte(frame.payload()[0]))
+    let message = match str::from_utf8(&frame.payload()[1..]) {
+        Ok(string) => string,
+        Err(err) => return Err(HandlerError::InvalidResponseUtf8(err)),
+    };
+
+    Ok((StatusCode::from_byte(frame.payload()[0]), message))
 }

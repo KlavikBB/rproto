@@ -65,7 +65,7 @@ fn handle_response_ok() {
     let response = Frame::new(Opcode::RES_MESSAGE, vec![0x00]).unwrap();
 
     assert_eq!(
-        handle_response(&request, &response).unwrap().as_byte(),
+        (handle_response(&request, &response).unwrap()).0.as_byte(),
         0x00
     );
 }
@@ -77,7 +77,7 @@ fn handle_response_error_status() {
     let response = Frame::new(Opcode::RES_MESSAGE, vec![0x01]).unwrap();
 
     assert_eq!(
-        handle_response(&request, &response).unwrap().as_byte(),
+        (handle_response(&request, &response).unwrap()).0.as_byte(),
         0x01
     );
 }
@@ -89,7 +89,7 @@ fn handle_response_unknown_status() {
     let response = Frame::new(Opcode::RES_MESSAGE, vec![0xFF]).unwrap();
 
     assert_eq!(
-        handle_response(&request, &response).unwrap().as_byte(),
+        (handle_response(&request, &response).unwrap()).0.as_byte(),
         0xFF
     );
 }
@@ -128,4 +128,48 @@ fn handle_response_empty_payload() {
         handle_response(&request, &response).unwrap_err(),
         HandlerError::EmptyResponsePayload
     );
+}
+
+#[test]
+fn handle_response_diagnostic_message() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0x01, 0x42, 0x61, 0x64]).unwrap();
+
+    assert_eq!(
+        (handle_response(&request, &response).unwrap()).0.as_byte(),
+        0x01
+    );
+    assert_eq!((handle_response(&request, &response).unwrap()).1, "Bad");
+}
+
+#[test]
+fn handle_response_diagnostic_utf8() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0x01, 0xD0, 0xAF]).unwrap();
+
+    assert_eq!(
+        (handle_response(&request, &response).unwrap()).0.as_byte(),
+        0x01
+    );
+    assert_eq!((handle_response(&request, &response).unwrap()).1, "Я");
+}
+
+#[test]
+fn handle_response_invalid_utf8() {
+    let request = Frame::new(Opcode::REQ_MESSAGE, vec![0xFF]).unwrap();
+
+    let response = Frame::new(Opcode::RES_MESSAGE, vec![0x01, 0xFF]).unwrap();
+
+    match handle_response(&request, &response) {
+        Ok(_) => panic!(),
+        Err(err) => match err {
+            HandlerError::InvalidResponseUtf8(utf8_err) => {
+                assert_eq!(utf8_err.valid_up_to(), 0);
+                assert_eq!(utf8_err.error_len(), Some(1));
+            }
+            _ => panic!(),
+        },
+    }
 }
